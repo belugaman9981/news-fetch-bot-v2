@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>News Fetch Bot</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh}
+  nav{background:#161b22;border-bottom:1px solid #30363d;padding:14px 24px;display:flex;align-items:center;gap:16px}
+  .logo{font-size:18px;font-weight:600;color:#fff}
+  .logo span{color:#58a6ff}
+  .nav-tabs{display:flex;gap:4px;margin-left:auto}
+  .nav-tab{padding:6px 14px;border-radius:6px;border:none;background:none;color:#8b949e;cursor:pointer;font-size:14px}
+  .nav-tab.active,.nav-tab:hover{background:#21262d;color:#e6edf3}
+  .container{max-width:900px;margin:32px auto;padding:0 24px}
+  .section{display:none}.section.active{display:block}
+  .card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:20px;margin-bottom:16px}
+  .card-title{font-size:15px;font-weight:600;margin-bottom:14px;color:#e6edf3}
+  input,select{width:100%;padding:8px 12px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-size:14px;margin-bottom:10px;outline:none}
+  input:focus,select:focus{border-color:#58a6ff}
+  .btn{padding:8px 16px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#e6edf3;cursor:pointer;font-size:13px;font-weight:500}
+  .btn:hover{background:#30363d}
+  .btn-blue{background:#1f6feb;border-color:#1f6feb;color:#fff}
+  .btn-blue:hover{background:#388bfd}
+  .btn-red{border-color:#f85149;color:#f85149}
+  .btn-red:hover{background:#490202}
+  label{font-size:12px;color:#8b949e;display:block;margin-bottom:4px}
+  .key-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .key-input{flex:1;font-family:monospace;font-size:12px;margin-bottom:0}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+  .badge-green{background:#0f2e1e;color:#3fb950}
+  .badge-red{background:#2e0f0f;color:#f85149}
+  .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+  .metric{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;text-align:center}
+  .metric-val{font-size:24px;font-weight:600;color:#58a6ff}
+  .metric-label{font-size:12px;color:#8b949e;margin-top:4px}
+  .article{padding:14px 0;border-bottom:1px solid #21262d}
+  .article:last-child{border-bottom:none}
+  .article-title{font-size:14px;font-weight:500;color:#e6edf3;margin-bottom:4px}
+  .article-title a{color:#58a6ff;text-decoration:none}
+  .article-title a:hover{text-decoration:underline}
+  .article-meta{font-size:12px;color:#8b949e}
+  .source-tag{display:inline-block;background:#21262d;padding:1px 8px;border-radius:4px;font-size:11px;margin-right:6px;color:#8b949e}
+  .search-row{display:flex;gap:8px;margin-bottom:16px}
+  .search-row input{margin-bottom:0;flex:1}
+  .alert{padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:12px}
+  .alert-success{background:#0f2e1e;color:#3fb950;border:1px solid #1a4731}
+  .alert-error{background:#2e0f0f;color:#f85149;border:1px solid #4b1515}
+  pre{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:14px;font-size:12px;overflow-x:auto;color:#8b949e;margin-bottom:10px}
+  .empty{text-align:center;padding:32px;color:#8b949e;font-size:14px}
+  .flex{display:flex;align-items:center;gap:8px}
+  .flex-between{display:flex;align-items:center;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">📰 News<span>Fetch</span>Bot</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="switchTab('keys')">API Keys</button>
+    <button class="nav-tab" onclick="switchTab('feed')">Live Feed</button>
+    <button class="nav-tab" onclick="switchTab('docs')">Docs</button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard" class="section active">
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-val" id="m-keys">-</div><div class="metric-label">API Keys</div></div>
+      <div class="metric"><div class="metric-val">∞</div><div class="metric-label">Rate Limit</div></div>
+      <div class="metric"><div class="metric-val" id="m-sources">20</div><div class="metric-label">News Sources</div></div>
+      <div class="metric"><div class="metric-val" id="m-reqs">-</div><div class="metric-label">Requests Today</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Quick test</div>
+      <label>Your API key</label>
+      <input id="test-key" placeholder="Paste your API key here">
+      <label>Category</label>
+      <select id="test-cat">
+        <option value="general">General</option>
+        <option value="technology">Technology</option>
+        <option value="business">Business</option>
+        <option value="sports">Sports</option>
+        <option value="science">Science</option>
+        <option value="health">Health</option>
+        <option value="entertainment">Entertainment</option>
+      </select>
+      <button class="btn btn-blue" onclick="testApi()">Fetch headlines</button>
+      <div id="test-result" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <!-- API KEYS -->
+  <div id="tab-keys" class="section">
+    <div class="flex-between" style="margin-bottom:16px">
+      <div style="font-size:16px;font-weight:600">API Keys</div>
+      <button class="btn btn-blue" onclick="toggleCreateForm()">+ New key</button>
+    </div>
+    <div id="create-form" style="display:none" class="card">
+      <div class="card-title">Create new key</div>
+      <label>Name</label>
+      <input id="new-name" placeholder="My app">
+      <label>Daily limit (0 = unlimited)</label>
+      <input id="new-limit" placeholder="0" type="number">
+      <div class="flex" style="gap:8px">
+        <button class="btn btn-blue" onclick="createKey()">Generate</button>
+        <button class="btn" onclick="toggleCreateForm()">Cancel</button>
+      </div>
+    </div>
+    <div id="alert-box" style="display:none"></div>
+    <div id="keys-list"></div>
+  </div>
+
+  <!-- LIVE FEED -->
+  <div id="tab-feed" class="section">
+    <div class="search-row">
+      <input id="search-q" placeholder="Search articles... (leave empty for all)">
+      <select id="feed-cat" style="width:160px;margin-bottom:0">
+        <option value="">All categories</option>
+        <option value="general">General</option>
+        <option value="technology">Technology</option>
+        <option value="business">Business</option>
+        <option value="sports">Sports</option>
+        <option value="science">Science</option>
+        <option value="health">Health</option>
+        <option value="entertainment">Entertainment</option>
+      </select>
+      <button class="btn btn-blue" onclick="loadFeed()">Search</button>
+    </div>
+    <div id="feed-key-row" class="card" style="padding:12px 16px">
+      <label style="margin-bottom:4px">API Key needed to fetch live articles</label>
+      <div class="flex">
+        <input id="feed-key" placeholder="Paste your API key" style="margin-bottom:0;flex:1">
+        <button class="btn btn-blue" onclick="loadFeed()">Load</button>
+      </div>
+    </div>
+    <div class="card" id="feed-results"><div class="empty">Enter an API key and click Load to see articles.</div></div>
+  </div>
+
+  <!-- DOCS -->
+  <div id="tab-docs" class="section">
+    <div class="card">
+      <div class="card-title">Endpoints</div>
+      <div style="font-size:13px;color:#8b949e;margin-bottom:12px">Base URL: <code style="background:#0d1117;padding:2px 6px;border-radius:4px;color:#58a6ff">http://localhost:3000/api</code></div>
+      <pre>GET /headlines?apiKey=KEY&category=technology&pageSize=20</pre>
+      <pre>GET /everything?apiKey=KEY&q=bitcoin&sortBy=publishedAt&pageSize=20</pre>
+      <pre>GET /sources?apiKey=KEY&category=sports&language=en</pre>
+      <pre>POST /keys  { "name": "My app", "limit": 0 }</pre>
+      <pre>DELETE /keys/:id</pre>
+    </div>
+    <div class="card">
+      <div class="card-title">Example response</div>
+      <pre>{
+  "status": "ok",
+  "totalResults": 20,
+  "articles": [
+    {
+      "source": { "id": "bbc-news", "name": "BBC News" },
+      "title": "Headline here",
+      "description": "Short summary...",
+      "url": "https://bbc.co.uk/...",
+      "publishedAt": "2024-06-09T10:00:00Z"
+    }
+  ]
+}</pre>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const BASE = '';
+
+async function api(path, method='GET', body=null){
+  const opts = { method, headers:{'Content-Type':'application/json'} };
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(BASE+'/api'+path, opts);
+  return r.json();
+}
+
+function switchTab(name){
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='keys') loadKeys();
+}
+
+// Dashboard
+async function testApi(){
+  const key = document.getElementById('test-key').value.trim();
+  const cat = document.getElementById('test-cat').value;
+  const el = document.getElementById('test-result');
+  if(!key){el.innerHTML='<div class="alert alert-error">Enter an API key first.</div>';return;}
+  el.innerHTML='<div style="color:#8b949e;font-size:13px">Fetching...</div>';
+  try{
+    const data = await api(`/headlines?apiKey=${key}&category=${cat}&pageSize=5`);
+    if(data.status==='ok'){
+      el.innerHTML=`<div class="alert alert-success">✓ Working! Got ${data.totalResults} articles.</div>`+
+        data.articles.slice(0,3).map(a=>`<div class="article"><div class="article-title"><a href="${a.url}" target="_blank">${a.title}</a></div><div class="article-meta"><span class="source-tag">${a.source.name}</span>${new Date(a.publishedAt).toLocaleDateString()}</div></div>`).join('');
+    } else {
+      el.innerHTML=`<div class="alert alert-error">${data.message}</div>`;
+    }
+  }catch(e){el.innerHTML='<div class="alert alert-error">Could not connect. Is the server running?</div>';}
+}
+
+// Keys
+async function loadKeys(){
+  const data = await api('/keys');
+  const el = document.getElementById('keys-list');
+  document.getElementById('m-keys').textContent = data.keys?.length||0;
+  const totalReqs = (data.keys||[]).reduce((a,k)=>a+k.requests,0);
+  document.getElementById('m-reqs').textContent = totalReqs;
+  if(!data.keys?.length){el.innerHTML='<div class="empty">No keys yet. Create one above.</div>';return;}
+  el.innerHTML=data.keys.map(k=>`
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:10px">
+        <div style="font-weight:500">${k.name}</div>
+        <span class="badge ${k.active?'badge-green':'badge-red'}">${k.active?'Active':'Revoked'}</span>
+      </div>
+      <div class="key-row">
+        <input class="key-input" value="${k.key}" readonly>
+        <button class="btn" style="white-space:nowrap" onclick="copy('${k.key}',this)">Copy</button>
+      </div>
+      <div class="flex-between">
+        <div style="font-size:12px;color:#8b949e">Limit: ${k.limit===0?'Unlimited':k.limit+'/day'} &nbsp;·&nbsp; ${k.requests} requests today &nbsp;·&nbsp; Created ${new Date(k.created).toLocaleDateString()}</div>
+        <div class="flex">
+          <button class="btn" style="font-size:12px;padding:4px 10px" onclick="revokeKey('${k.id}')">${k.active?'Revoke':'Restore'}</button>
+          <button class="btn btn-red" style="font-size:12px;padding:4px 10px" onclick="deleteKey('${k.id}')">Delete</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleCreateForm(){
+  const f=document.getElementById('create-form');
+  f.style.display=f.style.display==='none'?'block':'none';
+}
+
+async function createKey(){
+  const name=document.getElementById('new-name').value.trim();
+  const limit=document.getElementById('new-limit').value||0;
+  const data=await api('/keys','POST',{name,limit});
+  showAlert(`Key created: ${data.key.key}`,'success');
+  toggleCreateForm();
+  loadKeys();
+}
+
+async function revokeKey(id){
+  await api(`/keys/${id}/revoke`,'PATCH');
+  loadKeys();
+}
+
+async function deleteKey(id){
+  if(!confirm('Delete this key?')) return;
+  await api(`/keys/${id}`,'DELETE');
+  loadKeys();
+}
+
+function copy(text,btn){
+  navigator.clipboard.writeText(text).catch(()=>{});
+  btn.textContent='Copied!';
+  setTimeout(()=>btn.textContent='Copy',2000);
+}
+
+function showAlert(msg,type){
+  const el=document.getElementById('alert-box');
+  el.className='alert alert-'+type;
+  el.textContent=msg;
+  el.style.display='block';
+  setTimeout(()=>el.style.display='none',4000);
+}
+
+// Feed
+async function loadFeed(){
+  const key=document.getElementById('feed-key').value.trim();
+  const q=document.getElementById('search-q').value.trim();
+  const cat=document.getElementById('feed-cat').value;
+  const el=document.getElementById('feed-results');
+  if(!key){el.innerHTML='<div class="empty">Enter an API key above first.</div>';return;}
+  el.innerHTML='<div class="empty">Loading...</div>';
+  try{
+    let url = q ? `/everything?apiKey=${key}&q=${encodeURIComponent(q)}&pageSize=30`
+                : `/headlines?apiKey=${key}&category=${cat||'general'}&pageSize=30`;
+    const data=await api(url);
+    if(data.status==='ok'){
+      if(!data.articles.length){el.innerHTML='<div class="empty">No articles found.</div>';return;}
+      el.innerHTML=data.articles.map(a=>`
+        <div class="article">
+          <div class="article-title"><a href="${a.url}" target="_blank">${a.title}</a></div>
+          <div class="article-meta"><span class="source-tag">${a.source.name}</span>${new Date(a.publishedAt).toLocaleDateString()} &nbsp;·&nbsp; ${a.description?.slice(0,100)||''}</div>
+        </div>
+      `).join('');
+    } else {
+      el.innerHTML=`<div class="empty">${data.message}</div>`;
+    }
+  }catch(e){el.innerHTML='<div class="empty">Could not connect to server.</div>';}
+}
+
+loadKeys();
+</script>
+</body>
+</html>
